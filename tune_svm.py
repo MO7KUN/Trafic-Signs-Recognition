@@ -1,4 +1,3 @@
-import os
 import time
 import numpy as np
 import pandas as pd
@@ -8,10 +7,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.metrics import accuracy_score
+from paths import DATA, FEATURES_HOG, SVM_RBF_OPT
 
-DATA = "gtsrb"
-
-d = np.load("features_hog.npz")
+d = np.load(FEATURES_HOG)
 X, y = d["X_train"], d["y_train"]
 X_test, y_test = d["X_test"], d["y_test"]
 
@@ -19,7 +17,7 @@ X_test, y_test = d["X_test"], d["y_test"]
 # 1. Découpage Train / Validation PAR TRACK
 #    (même ordre que dans features.py, donc les lignes correspondent)
 # ------------------------------------------------------------
-df = pd.read_csv(os.path.join(DATA, "Train.csv"))
+df = pd.read_csv(DATA / "Train.csv")
 tracks = df["Path"].str.split("/").str[-1].str[:11]     # ex. "00020_00000"
 print("Nombre de tracks (panneaux physiques) :", tracks.nunique())
 
@@ -55,5 +53,5 @@ final.fit(X, y)
 acc_test = accuracy_score(y_test, final.predict(X_test)) * 100
 print(f"Accuracy sur le Test : {acc_test:.2f} %   (avant réglage : 94.97 %)")
 
-joblib.dump(final, "svm_rbf_optimise.joblib")
-print("Modèle sauvegardé : svm_rbf_optimise.joblib")
+joblib.dump(final, SVM_RBF_OPT)
+print("Modèle sauvegardé :", SVM_RBF_OPT)

@@ -1,12 +1,12 @@
-import os
 import cv2
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from paths import DATA, DISTRIBUTION_PNG, EXEMPLES_ROI_PNG, AVANT_APRES_PNG
 
-DATA = "gtsrb"  # mets ici le nom exact de ton dossier (gtsrb ou gtsbr)
-
-train = pd.read_csv(os.path.join(DATA, "Train.csv"))
+train = pd.read_csv(DATA / "Train.csv")
 
 # ------------------------------------------------------------
 # 1. Taille des images originales
@@ -29,7 +29,7 @@ plt.title("Nombre d'images par classe (Train)")
 plt.xlabel("ClassId")
 plt.ylabel("Nombre d'images")
 plt.tight_layout()
-plt.savefig("distribution_classes.png", dpi=120)
+plt.savefig(DISTRIBUTION_PNG, dpi=120)
 
 # ------------------------------------------------------------
 # 3. Quelques images avec leur ROI (rectangle vert)
@@ -37,7 +37,7 @@ plt.savefig("distribution_classes.png", dpi=120)
 sample = train.sample(10, random_state=1)
 fig, axes = plt.subplots(2, 5, figsize=(12, 5))
 for ax, (_, r) in zip(axes.ravel(), sample.iterrows()):
-    img = cv2.imread(os.path.join(DATA, r["Path"]))
+    img = cv2.imread(str(DATA / r["Path"]))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     ax.imshow(img)
     ax.add_patch(plt.Rectangle((r["Roi.X1"], r["Roi.Y1"]),
@@ -47,7 +47,7 @@ for ax, (_, r) in zip(axes.ravel(), sample.iterrows()):
     ax.set_title(f"classe {r['ClassId']}  ({r['Width']}x{r['Height']})", fontsize=9)
     ax.axis("off")
 plt.tight_layout()
-plt.savefig("exemples_roi.png", dpi=120)
+plt.savefig(EXEMPLES_ROI_PNG, dpi=120)
 
 # ------------------------------------------------------------
 # 4. Avant / après prétraitement (ROI + 32x32 + CLAHE)
@@ -56,7 +56,7 @@ sample2 = train.sample(6, random_state=7)
 fig, axes = plt.subplots(2, 6, figsize=(13, 5))
 clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4))
 for i, (_, r) in enumerate(sample2.iterrows()):
-    img = cv2.imread(os.path.join(DATA, r["Path"]))
+    img = cv2.imread(str(DATA / r["Path"]))
     crop = img[r["Roi.Y1"]:r["Roi.Y2"] + 1, r["Roi.X1"]:r["Roi.X2"] + 1]
     small = cv2.resize(crop, (32, 32), interpolation=cv2.INTER_AREA)
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
@@ -68,6 +68,4 @@ for i, (_, r) in enumerate(sample2.iterrows()):
     axes[1, i].set_title("après CLAHE", fontsize=9)
     axes[1, i].axis("off")
 plt.tight_layout()
-plt.savefig("avant_apres_pretraitement.png", dpi=120)
-
-plt.show()
+plt.savefig(AVANT_APRES_PNG, dpi=120)

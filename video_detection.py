@@ -1,4 +1,3 @@
-import os
 import sys
 import time
 import cv2
@@ -8,6 +7,7 @@ from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 from features import pretraiter, hog_features
+from paths import FEATURES_HOG, SVM_VIDEO
 
 # Source : rien = webcam, sinon un fichier  ->  python video_detection.py ma_video.mp4
 SOURCE = sys.argv[1] if len(sys.argv) > 1 else 0
@@ -15,7 +15,6 @@ if isinstance(SOURCE, str) and SOURCE.isdigit():
     SOURCE = int(SOURCE)
 
 SEUIL = 0.60                    # confiance minimale pour afficher une détection
-MODELE = "svm_video.joblib"
 
 NOMS = [
     "Limite 20", "Limite 30", "Limite 50", "Limite 60", "Limite 70",
@@ -31,18 +30,18 @@ NOMS = [
 
 
 def charger_modele():
-    if os.path.exists(MODELE):
-        return joblib.load(MODELE)
+    if SVM_VIDEO.exists():
+        return joblib.load(SVM_VIDEO)
     print("Premier lancement : entraînement du SVM avec probabilités (1 à 3 min)...")
-    d = np.load("features_hog.npz")
+    d = np.load(FEATURES_HOG)
     m = Pipeline([
         ("pca", PCA(n_components=150, random_state=0)),
         ("svm", SVC(kernel="rbf", C=10, gamma="scale", probability=True,
                     cache_size=1000, random_state=0)),
     ])
     m.fit(d["X_train"], d["y_train"])
-    joblib.dump(m, MODELE)
-    print("Modèle sauvegardé :", MODELE)
+    joblib.dump(m, SVM_VIDEO)
+    print("Modèle sauvegardé :", SVM_VIDEO)
     return m
 
 

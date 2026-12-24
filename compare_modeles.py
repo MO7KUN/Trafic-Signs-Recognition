@@ -1,6 +1,8 @@
 import time
 import numpy as np
 import joblib
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
@@ -8,8 +10,10 @@ from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, classification_report,
                              confusion_matrix, ConfusionMatrixDisplay)
+from paths import (FEATURES_HOG, SVM_LINEAIRE, SVM_RBF, RF,
+                   CONFUSION_MEILLEUR_MODELE)
 
-d = np.load("features_hog.npz")
+d = np.load(FEATURES_HOG)
 X_train, y_train = d["X_train"], d["y_train"]
 X_test, y_test = d["X_test"], d["y_test"]
 
@@ -37,7 +41,7 @@ def evaluer(nom, modele, entrainer=True, temps_fit=None):
 resultats = []
 
 # 1. SVM linéaire (déjà entraîné à l'étape 3)
-lin = joblib.load("svm_lineaire.joblib")
+lin = joblib.load(SVM_LINEAIRE)
 resultats.append(evaluer("SVM linéaire", lin, entrainer=False, temps_fit=104.4))
 
 # 2. PCA + SVM RBF
@@ -46,12 +50,12 @@ rbf = Pipeline([
     ("svm", SVC(kernel="rbf", C=10, gamma="scale", cache_size=1000)),
 ])
 resultats.append(evaluer("PCA(150) + SVM RBF", rbf))
-joblib.dump(rbf, "svm_rbf.joblib")
+joblib.dump(rbf, SVM_RBF)
 
 # 3. Random Forest
 rf = RandomForestClassifier(n_estimators=200, n_jobs=-1, random_state=0)
 resultats.append(evaluer("Random Forest (200 arbres)", rf))
-joblib.dump(rf, "random_forest.joblib")
+joblib.dump(rf, RF)
 
 # ------------------------------------------------------------
 # Tableau récapitulatif
@@ -72,6 +76,5 @@ fig, ax = plt.subplots(figsize=(11, 10))
 ConfusionMatrixDisplay(cm).plot(ax=ax, include_values=False, cmap="Blues")
 ax.set_title(f"Matrice de confusion - {best['nom']} ({best['acc']:.2f} %)")
 plt.tight_layout()
-plt.savefig("confusion_meilleur_modele.png", dpi=120)
+plt.savefig(CONFUSION_MEILLEUR_MODELE, dpi=120)
 print(f"\nMeilleur modèle : {best['nom']}")
-plt.show()

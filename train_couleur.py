@@ -1,4 +1,3 @@
-import os
 import numpy as np
 import pandas as pd
 import joblib
@@ -8,12 +7,13 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.metrics import accuracy_score, f1_score
+from paths import (DATA, FEATURES_HOG, FEATURES_COULEUR,
+                   SVM_RBF_OPT, SVM_COULEUR)
 
-DATA = "gtsrb"
 N_HOG = 1764
 
-h = np.load("features_hog.npz")
-c = np.load("features_couleur.npz")
+h = np.load(FEATURES_HOG)
+c = np.load(FEATURES_COULEUR)
 y, y_test = h["y_train"], h["y_test"]
 
 
@@ -35,7 +35,7 @@ def creer_modele():
 # ------------------------------------------------------------
 # 1. Choix du poids de la couleur sur la validation (par track)
 # ------------------------------------------------------------
-df = pd.read_csv(os.path.join(DATA, "Train.csv"))
+df = pd.read_csv(DATA / "Train.csv")
 tracks = df["Path"].str.split("/").str[-1].str[:11]
 tr, va = next(GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=0)
               .split(h["X_train"], y, groups=tracks))
@@ -62,7 +62,7 @@ print(f"Accuracy Test HOG + couleur : {accuracy_score(y_test, pred) * 100:.2f} %
 # ------------------------------------------------------------
 # 3. Avant / après sur les classes difficiles
 # ------------------------------------------------------------
-avant = joblib.load("svm_rbf_optimise.joblib").predict(h["X_test"])
+avant = joblib.load(SVM_RBF_OPT).predict(h["X_test"])
 classes = [23, 26, 27, 29, 30, 6, 41, 42]
 f1_av = f1_score(y_test, avant, labels=classes, average=None)
 f1_ap = f1_score(y_test, pred, labels=classes, average=None)
@@ -70,5 +70,5 @@ print("\nClasse   F1 HOG seul   F1 HOG+couleur")
 for cl, a, b in zip(classes, f1_av, f1_ap):
     print(f"  {cl:>3}       {a:.3f}          {b:.3f}")
 
-joblib.dump({"modele": final, "poids_couleur": best_w}, "svm_hog_couleur.joblib")
-print("\nModèle sauvegardé : svm_hog_couleur.joblib")
+joblib.dump({"modele": final, "poids_couleur": best_w}, SVM_COULEUR)
+print("\nModèle sauvegardé :", SVM_COULEUR)

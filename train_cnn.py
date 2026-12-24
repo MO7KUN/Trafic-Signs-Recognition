@@ -1,11 +1,4 @@
-"""CNN sur GTSRB : même protocole que tune_svm.py (validation découpée par track,
-Test utilisé une seule fois à la fin).
-
-    python train_cnn.py                 # entraînement complet
-    python train_cnn.py --epochs 5      # essai rapide
-"""
 import argparse
-import os
 import time
 
 import cv2
@@ -18,33 +11,31 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import GroupShuffleSplit
 
 from cnn_model import SignNet, preparer_image
-
-DATA = "gtsrb"
-CACHE = "images_32.npz"
+from paths import DATA, IMAGES_CACHE, CNN
 
 
 # ------------------------------------------------------------
 # 1. Images 32x32 RGB (recadrées sur le ROI), mises en cache
 # ------------------------------------------------------------
 def charger(csv_name):
-    df = pd.read_csv(os.path.join(DATA, csv_name))
+    df = pd.read_csv(DATA / csv_name)
     X = []
     for path, x1, y1, x2, y2 in zip(df["Path"], df["Roi.X1"], df["Roi.Y1"],
                                     df["Roi.X2"], df["Roi.Y2"]):
-        img = cv2.imread(os.path.join(DATA, path))
+        img = cv2.imread(str(DATA / path))
         X.append(preparer_image(img[y1:y2 + 1, x1:x2 + 1]))
     return np.array(X, dtype=np.float32), df["ClassId"].values, df["Path"]
 
 
 def donnees():
-    if os.path.exists(CACHE):
-        d = np.load(CACHE, allow_pickle=True)
+    if IMAGES_CACHE.exists():
+        d = np.load(IMAGES_CACHE, allow_pickle=True)
         return d["X_train"], d["y_train"], d["tracks"], d["X_test"], d["y_test"]
     print("Lecture des images (une seule fois, ~3 min)...")
     X_tr, y_tr, paths = charger("Train.csv")
     X_te, y_te, _ = charger("Test.csv")
     tracks = paths.str.split("/").str[-1].str[:11].values   # ex. "00020_00000"
-    np.savez(CACHE, X_train=X_tr, y_train=y_tr, tracks=tracks, X_test=X_te, y_test=y_te)
+    np.savez(IMAGES_CACHE, X_train=X_tr, y_train=y_tr, tracks=tracks, X_test=X_te, y_test=y_te)
     return X_tr, y_tr, tracks, X_te, y_te
 
 
@@ -128,7 +119,7 @@ def main():
         marque = ""
         if acc_va > meilleur:
             meilleur = acc_va
-            torch.save(modele.state_dict(), "cnn_best.pt")
+            torch.save(modele.state_dict(), CNN)
             marque = "  *"
         print(f"epoch {ep:>2}/{a.epochs}  perte={total / len(tr):.4f}  "
               f"validation={acc_va:.2f} %  ({time.time() - t0:.0f} s){marque}")
@@ -136,7 +127,7 @@ def main():
     # --------------------------------------------------------
     # 4. Test : UNE seule évaluation, avec le meilleur modèle sur la validation
     # --------------------------------------------------------
-    modele.load_state_dict(torch.load("cnn_best.pt", map_location=device))
+    modele.load_state_dict(torch.load(CNN, map_location=device))
     pred = predire(modele, X_test, device)
     print(f"\nMeilleure validation : {meilleur:.2f} %")
     print(f"Accuracy sur le Test : {accuracy_score(y_test, pred) * 100:.2f} %"
@@ -145,7 +136,7 @@ def main():
     f1 = {int(k): v["f1-score"] for k, v in rapport.items() if k.isdigit()}
     pires = sorted(f1.items(), key=lambda kv: kv[1])[:5]
     print("Pires classes :", ", ".join(f"{c} ({s:.2f})" for c, s in pires))
-    print("Modèle sauvegardé : cnn_best.pt")
+    print("Modèle sauvegardé :", CNN)
 
 
 if __name__ == "__main__":

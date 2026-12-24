@@ -1,7 +1,24 @@
+# Virtual environment
 venv/
 __pycache__/
+*.pyc
+
+# Dataset and archives (huge)
 gtsrb/
-gtsbr/
-*.npz
-*.joblib
-*.mp4
+*.zip
+
+# Large generated artifacts
+results/*.npz
+results/*.joblib
+results/*.pt
+images_32.npz
+
+# LaTeX build intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Temp files
+project_tree.txt

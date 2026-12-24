@@ -1,11 +1,11 @@
 import os
-import time
 import cv2
 import numpy as np
 import pandas as pd
 from skimage.feature import hog
+from skimage import exposure
+from paths import DATA, FEATURES_HOG
 
-DATA = "gtsrb"
 PPC = (4, 4)          # taille des cellules HOG
 clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4))
 
@@ -25,15 +25,14 @@ def hog_features(gray):
 
 
 def extraire(csv_name):
-    df = pd.read_csv(os.path.join(DATA, csv_name))
-    X, t0 = [], time.time()
-    lignes = zip(df["Path"], df["Roi.X1"], df["Roi.Y1"], df["Roi.X2"], df["Roi.Y2"])
-    for i, (path, x1, y1, x2, y2) in enumerate(lignes):
-        img = cv2.imread(os.path.join(DATA, path))
-        X.append(hog_features(pretraiter(img, x1, y1, x2, y2)))
-        if (i + 1) % 5000 == 0:
-            print(f"  {csv_name} : {i + 1}/{len(df)}  ({time.time() - t0:.0f} s)")
-    return np.array(X, dtype=np.float32), df["ClassId"].values
+    df = pd.read_csv(DATA / csv_name)
+    X, y = [], []
+    for _, r in df.iterrows():
+        img = cv2.imread(str(DATA / r["Path"]))
+        img = pretraiter(img)
+        X.append(hog_features(img))
+        y.append(int(r["ClassId"]))
+    return np.array(X, dtype=np.float32), np.array(y, dtype=np.int64)
 
 
 if __name__ == "__main__":
@@ -41,8 +40,7 @@ if __name__ == "__main__":
     X_train, y_train = extraire("Train.csv")
     print("Extraction HOG du Test...")
     X_test, y_test = extraire("Test.csv")
-
-    np.savez("features_hog.npz", X_train=X_train, y_train=y_train,
+    np.savez(FEATURES_HOG, X_train=X_train, y_train=y_train,
              X_test=X_test, y_test=y_test)
-    print("Sauvegardé : features_hog.npz")
-    print("X_train :", X_train.shape, "| X_test :", X_test.shape)
+    print("Sauvegardé :", FEATURES_HOG)
+    print(f"X_train : {X_train.shape} | X_test : {X_test.shape}")

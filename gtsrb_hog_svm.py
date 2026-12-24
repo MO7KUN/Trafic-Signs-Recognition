@@ -1,11 +1,11 @@
 import argparse
-import os
 import time
 
 import cv2
 import joblib
 import numpy as np
 import pandas as pd
+from pathlib import Path
 from skimage.feature import hog
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
@@ -13,6 +13,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
+
+from paths import DATA, BEST_JOBLIB, CONFUSION_GTSRB_HOG_SVM
 
 SIZE = 32  # imposee par le cahier des charges
 
@@ -49,10 +51,11 @@ def extract_hog(gray, ppc=4, orientations=9):
 # Chargement du dataset
 # ----------------------------------------------------------------------------
 def load_split(data_dir, csv_name, use_roi, use_clahe, ppc):
-    df = pd.read_csv(os.path.join(data_dir, csv_name))
+    data_dir = Path(data_dir)
+    df = pd.read_csv(data_dir / csv_name)
     X, y = [], []
     for _, r in df.iterrows():
-        img = cv2.imread(os.path.join(data_dir, r["Path"].replace("\\", "/")))
+        img = cv2.imread(str(data_dir / r["Path"].replace("\\", "/")))
         if img is None:
             continue
         roi = (r["Roi.X1"], r["Roi.Y1"], r["Roi.X2"], r["Roi.Y2"]) if use_roi else None
@@ -102,7 +105,9 @@ def run_experiment(data_dir, kind, use_roi, use_clahe, ppc, report=False):
     return model, acc
 
 
-def save_confusion(y_true, y_pred, path="confusion_matrix.png"):
+def save_confusion(y_true, y_pred, path=None):
+    if path is None:
+        path = CONFUSION_GTSRB_HOG_SVM
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -179,11 +184,12 @@ def run_video(source, model_file, ppc=4):
 # ----------------------------------------------------------------------------
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", help="dossier du dataset GTSRB (Kaggle)")
+    ap.add_argument("--data", default=str(DATA),
+                    help="dossier du dataset GTSRB (Kaggle)")
     ap.add_argument("--model", choices=["svm", "rf"], default="svm")
     ap.add_argument("--ablation", action="store_true")
     ap.add_argument("--video", help="chemin video ou 0 pour la webcam")
-    ap.add_argument("--model-file", default="best.joblib")
+    ap.add_argument("--model-file", default=str(BEST_JOBLIB))
     a = ap.parse_args()
 
     if a.video is not None:

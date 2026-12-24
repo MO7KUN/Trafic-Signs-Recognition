@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from paths import CNN
 
 N_CLASSES = 43
 
@@ -46,7 +47,7 @@ def preparer_image(img_bgr):
     return (rgb.astype(np.float32) / 255.0).transpose(2, 0, 1)
 
 
-def charger_modele(chemin="cnn_best.pt", device="cpu"):
+def charger_modele(chemin=None, device="cpu"):
     modele = SignNet().to(device)
-    modele.load_state_dict(torch.load(chemin, map_location=device))
+    modele.load_state_dict(torch.load(chemin or CNN, map_location=device))
     return modele.eval()

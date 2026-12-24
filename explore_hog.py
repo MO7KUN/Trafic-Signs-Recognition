@@ -1,19 +1,19 @@
-import os
 import cv2
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from skimage.feature import hog
 from skimage import exposure
+from paths import DATA, VISU_HOG_PNG
 
-DATA = "gtsrb"
-
-train = pd.read_csv(os.path.join(DATA, "Train.csv"))
+train = pd.read_csv(DATA / "Train.csv")
 clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4))
 
 
 def pretraiter(r):
     """ROI -> 32x32 -> gris -> CLAHE (même chaîne qu'à l'étape 1)."""
-    img = cv2.imread(os.path.join(DATA, r["Path"]))
+    img = cv2.imread(str(DATA / r["Path"]))
     crop = img[r["Roi.Y1"]:r["Roi.Y2"] + 1, r["Roi.X1"]:r["Roi.X2"] + 1]
     small = cv2.resize(crop, (32, 32), interpolation=cv2.INTER_AREA)
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
@@ -63,5 +63,4 @@ for j, c in enumerate(classes):
         axes[i, j].axis("off")
 
 plt.tight_layout()
-plt.savefig("visualisation_hog.png", dpi=120)
-plt.show()
+plt.savefig(VISU_HOG_PNG, dpi=120)

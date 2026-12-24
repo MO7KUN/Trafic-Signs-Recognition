@@ -1,12 +1,15 @@
 import time
 import numpy as np
 import joblib
+import matplotlib
+matplotlib.use("Agg")          # pas de fenêtre GUI (WSL sans serveur X)
 import matplotlib.pyplot as plt
 from sklearn.svm import LinearSVC
 from sklearn.metrics import (accuracy_score, classification_report,
                              confusion_matrix, ConfusionMatrixDisplay)
+from paths import FEATURES_HOG, SVM_LINEAIRE, CONFUSION_SVM_LINEAIRE
 
-d = np.load("features_hog.npz")
+d = np.load(FEATURES_HOG)
 X_train, y_train = d["X_train"], d["y_train"]
 X_test, y_test = d["X_test"], d["y_test"]
 
@@ -39,11 +42,10 @@ fig, ax = plt.subplots(figsize=(11, 10))
 ConfusionMatrixDisplay(cm).plot(ax=ax, include_values=False, cmap="Blues", colorbar=True)
 ax.set_title("Matrice de confusion - HOG + SVM linéaire")
 plt.tight_layout()
-plt.savefig("confusion_svm_lineaire.png", dpi=120)
+plt.savefig(CONFUSION_SVM_LINEAIRE, dpi=120)
 
 # ------------------------------------------------------------
 # 4. Sauvegarde du modèle
 # ------------------------------------------------------------
-joblib.dump(clf, "svm_lineaire.joblib")
-print("\nModèle sauvegardé : svm_lineaire.joblib")
-plt.show()
+joblib.dump(clf, SVM_LINEAIRE)
+print("\nModèle sauvegardé :", SVM_LINEAIRE)
